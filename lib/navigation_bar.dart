@@ -26,7 +26,6 @@ class NavigationBar extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
 
   static const _height = 80.0;
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;

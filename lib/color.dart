@@ -229,6 +229,10 @@ final _successPalette = TonalPalette.fromHct(Hct.fromInt(0xFF4CAF50));
 final _warningPalette = TonalPalette.fromHct(Hct.fromInt(0xFFFF9800));
 
 extension ColorExtension on Color {
+  Color scaledAlpha(double factor) {
+    return withValues(alpha: a * factor);
+  }
+
   Color get opacity80 {
     return withValues(alpha: 0.8);
   }
@@ -291,6 +295,18 @@ extension ColorExtension on Color {
 }
 
 extension ColorSchemeExtension on ColorScheme {
+  ColorScheme get withTransparentSurfaces => copyWith(
+    surface: Colors.transparent,
+    surfaceDim: Colors.transparent,
+    surfaceBright: Colors.transparent,
+    surfaceContainerLowest: Colors.transparent,
+    surfaceContainerLow: Colors.transparent,
+    surfaceContainer: Colors.transparent,
+    surfaceContainerHigh: Colors.transparent,
+    surfaceContainerHighest: Colors.transparent,
+    shadow: Colors.transparent,
+  );
+
   ColorScheme toPureBlack(bool isPureBlack) {
     if (!isPureBlack || brightness != Brightness.dark) {
       return this;
