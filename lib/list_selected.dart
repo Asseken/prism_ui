@@ -98,9 +98,8 @@ class _DecorationListItemState extends State<DecorationListItem> {
         onPressed: proxyDecorator ? null : widget.onPressed,
         child: _FillsBoundedHeight(
           child: ListRow(
-            leading: widget.leading == null
-                ? null
-                : IgnorePointer(ignoring: sorting, child: widget.leading),
+            leading: widget.leading,
+            leadingIgnoresPointer: sorting,
             padding:
                 widget.contentPadding ??
                 EdgeInsetsDirectional.only(

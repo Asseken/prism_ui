@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/common_button.dart';
 import 'package:prism_ui/context.dart';
+import 'package:prism_ui/list_leading_space.dart';
+import 'package:prism_ui/list_leading_style.dart';
 import 'package:prism_ui/measure.dart';
 import 'package:prism_ui/metrics.dart';
 import 'package:prism_ui/theme_data.dart';
@@ -25,9 +27,13 @@ class ListRow extends StatelessWidget {
     this.minVerticalPadding,
     this.minHeight,
     this.alignment = ListRowAlignment.center,
+    this.leadingIgnoresPointer = false,
   });
 
   final Widget? leading;
+
+  /// For a leading that a row's own press must not give way to.
+  final bool leadingIgnoresPointer;
   final Widget title;
   final Widget? subtitle;
 
@@ -35,6 +41,9 @@ class ListRow extends StatelessWidget {
   /// out to measure, an AnimatedSize under it would restart every frame.
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
+
+  /// Between the title and the trailing; the leading declares its own gap to
+  /// the title through [ListLeadingSpace].
   final double? horizontalTitleGap;
   final double? minVerticalPadding;
   final double? minHeight;
@@ -58,7 +67,9 @@ class ListRow extends StatelessWidget {
     // As ListTile does: an icon theme a slot sets must not recolor a button.
     final iconButtonColor =
         buttonTheme.icon?.foregroundColor?.resolve(const {}) ?? iconColor;
-    final leading = this.leading;
+    final style = ListLeadingStyle.maybeOf(context);
+    final leading = style == null ? this.leading : style.apply(this.leading);
+    final leadingFit = listLeadingFitOf(leading, context);
     final subtitle = this.subtitle;
     final trailing = this.trailing;
     // IconTheme.merge and ButtonTheme.merge, without the element each adds.
@@ -89,9 +100,17 @@ class ListRow extends StatelessWidget {
                   : listTwoLineRowVerticalPadding),
           minHeight: minHeight ?? context.listRowHeight,
           alignment: alignment,
+          leadingInk: leadingFit.ink,
+          leadingTitleGap: leadingFit.titleGap,
           leading: leading == null
               ? null
-              : DefaultTextStyle(style: sideStyle, child: leading),
+              : DefaultTextStyle(
+                  style: sideStyle,
+                  child: IgnorePointer(
+                    ignoring: leadingIgnoresPointer,
+                    child: leading,
+                  ),
+                ),
           title: DefaultTextStyle(style: titleStyle, child: title),
           subtitle: subtitle == null
               ? null
@@ -121,6 +140,8 @@ class _ListRowLayout
     required this.minVerticalPadding,
     required this.minHeight,
     required this.alignment,
+    required this.leadingInk,
+    required this.leadingTitleGap,
     this.leading,
     required this.title,
     this.subtitle,
@@ -133,6 +154,8 @@ class _ListRowLayout
   final double minVerticalPadding;
   final double minHeight;
   final ListRowAlignment alignment;
+  final double leadingInk;
+  final double leadingTitleGap;
   final Widget? leading;
   final Widget title;
   final Widget? subtitle;
@@ -157,6 +180,8 @@ class _ListRowLayout
     minVerticalPadding: minVerticalPadding,
     minHeight: minHeight,
     alignment: alignment,
+    leadingInk: leadingInk,
+    leadingTitleGap: leadingTitleGap,
   );
 
   @override
@@ -167,7 +192,9 @@ class _ListRowLayout
       ..horizontalTitleGap = horizontalTitleGap
       ..minVerticalPadding = minVerticalPadding
       ..minHeight = minHeight
-      ..alignment = alignment;
+      ..alignment = alignment
+      ..leadingInk = leadingInk
+      ..leadingTitleGap = leadingTitleGap;
   }
 }
 
@@ -182,12 +209,16 @@ class _RenderListRow extends RenderBox
     required double minVerticalPadding,
     required double minHeight,
     required ListRowAlignment alignment,
+    required double leadingInk,
+    required double leadingTitleGap,
   }) : _padding = padding,
        _textDirection = textDirection,
        _horizontalTitleGap = horizontalTitleGap,
        _minVerticalPadding = minVerticalPadding,
        _minHeight = minHeight,
-       _alignment = alignment;
+       _alignment = alignment,
+       _leadingInk = leadingInk,
+       _leadingTitleGap = leadingTitleGap;
 
   static const _minTrailingWidth = 32.0;
   static const _maxSideHeight = 56.0;
@@ -266,6 +297,26 @@ class _RenderListRow extends RenderBox
     markNeedsLayout();
   }
 
+  double _leadingInk;
+
+  set leadingInk(double value) {
+    if (_leadingInk == value) {
+      return;
+    }
+    _leadingInk = value;
+    markNeedsLayout();
+  }
+
+  double _leadingTitleGap;
+
+  set leadingTitleGap(double value) {
+    if (_leadingTitleGap == value) {
+      return;
+    }
+    _leadingTitleGap = value;
+    markNeedsLayout();
+  }
+
   Rect _content = Rect.zero;
 
   double _height(double titleHeight, double? subtitleHeight) => listRowExtent(
@@ -275,7 +326,8 @@ class _RenderListRow extends RenderBox
     verticalPadding: _minVerticalPadding,
   );
 
-  double _leadingSlot(double width) => math.max(listLeadingSlotWidth, width);
+  double _titleStartFor(double leadingWidth) =>
+      leadingWidth - 2 * _leadingInk + _leadingTitleGap;
 
   double _sideExtent(double? height) => switch ((height, _alignment)) {
     (null, _) => 0,
@@ -308,7 +360,7 @@ class _RenderListRow extends RenderBox
     final trailing = _trailing;
     final leadingWidth = leading == null
         ? 0.0
-        : _leadingSlot(measure(leading, inner)) + _horizontalTitleGap;
+        : _titleStartFor(measure(leading, inner));
     return leadingWidth +
         math.max(
           measure(_title, inner),
@@ -386,7 +438,7 @@ class _RenderListRow extends RenderBox
         : layoutChild(leading, sideConstraints);
     final titleStart = leadingSize == null
         ? 0.0
-        : _leadingSlot(leadingSize.width) + _horizontalTitleGap;
+        : _titleStartFor(leadingSize.width);
     final trailingSize = trailing == null
         ? null
         : _layoutTrailing(
@@ -426,11 +478,10 @@ class _RenderListRow extends RenderBox
     if (position != null) {
       position(_title, Offset(textX, titleY));
       if (leading != null && leadingSize != null) {
-        final inset = (_leadingSlot(leadingSize.width) - leadingSize.width) / 2;
         position(
           leading,
           Offset(
-            ltr ? inset : width - leadingSize.width - inset,
+            ltr ? -_leadingInk : width - leadingSize.width + _leadingInk,
             _sideY(leadingSize.height, height),
           ),
         );
