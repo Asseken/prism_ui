@@ -410,6 +410,8 @@ class TonalButtonTheme extends StatelessWidget {
     required this.child,
   });
 
+  static const filledHorizontalPadding = 14.0;
+
   final bool grouped;
   final bool glass;
   final TonalButtonSize size;
@@ -480,7 +482,6 @@ class TonalButtonTheme extends StatelessWidget {
           minimumSize: Size.square(size.button),
           padding: EdgeInsets.zero,
           iconSize: size.icon,
-          visualDensity: VisualDensity.standard,
           tapTargetSize: TapTargetSize.shrinkWrap,
           backgroundBuilder: feedback(iconPane),
           pressLook: PressLook.none,
@@ -496,8 +497,9 @@ class TonalButtonTheme extends StatelessWidget {
               : null,
           disabledForegroundColor: grouped ? disabledForeground : null,
           minimumSize: Size.square(size.button),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          visualDensity: VisualDensity.standard,
+          padding: const EdgeInsets.symmetric(
+            horizontal: filledHorizontalPadding,
+          ),
           tapTargetSize: TapTargetSize.shrinkWrap,
           backgroundBuilder: feedback(filledPane),
           pressLook: PressLook.none,

@@ -1,6 +1,4 @@
-import 'dart:math' as math;
-
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, immutable;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/color.dart';
 import 'package:prism_ui/color_scheme.dart';
@@ -29,47 +27,6 @@ abstract final class Easing {
   static const standard = Cubic(0.2, 0, 0, 1);
   static const standardAccelerate = Cubic(0.3, 0, 1, 1);
   static const standardDecelerate = Cubic(0, 0, 0, 1);
-}
-
-@immutable
-class VisualDensity {
-  const VisualDensity({this.horizontal = 0, this.vertical = 0});
-
-  final double horizontal;
-  final double vertical;
-
-  static const standard = VisualDensity();
-  static const compact = VisualDensity(horizontal: -2, vertical: -2);
-
-  static const _baseUnit = 4.0;
-
-  Offset get baseSizeAdjustment => Offset(horizontal, vertical) * _baseUnit;
-
-  BoxConstraints effectiveConstraints(BoxConstraints constraints) {
-    assert(constraints.debugAssertIsValid());
-    return constraints.copyWith(
-      minWidth: clampMin(
-        constraints.minWidth + baseSizeAdjustment.dx,
-        constraints.maxWidth,
-      ),
-      minHeight: clampMin(
-        constraints.minHeight + baseSizeAdjustment.dy,
-        constraints.maxHeight,
-      ),
-    );
-  }
-
-  static double clampMin(double value, double max) =>
-      math.max(0, math.min(value, max));
-
-  @override
-  bool operator ==(Object other) =>
-      other is VisualDensity &&
-      other.horizontal == horizontal &&
-      other.vertical == vertical;
-
-  @override
-  int get hashCode => Object.hash(horizontal, vertical);
 }
 
 const _baselineSeed = Color(0xFF6750A4);
@@ -114,7 +71,6 @@ class ThemeData {
     TargetPlatform? platform,
     String? fontFamily,
     List<String>? fontFamilyFallback,
-    VisualDensity? visualDensity,
     TapTargetSize? tapTargetSize,
     Color? scaffoldBackgroundColor,
     ColorScheme? elevatedColorScheme,
@@ -133,9 +89,6 @@ class ThemeData {
       platform: effectivePlatform,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
-      visualDensity:
-          visualDensity ??
-          (desktop ? VisualDensity.compact : VisualDensity.standard),
       tapTargetSize:
           tapTargetSize ??
           (desktop ? TapTargetSize.shrinkWrap : TapTargetSize.padded),
@@ -150,7 +103,6 @@ class ThemeData {
     required this.platform,
     required this.fontFamily,
     required this.fontFamilyFallback,
-    required this.visualDensity,
     required this.tapTargetSize,
     required this.scaffoldBackgroundColor,
     required this.elevatedColorScheme,
@@ -162,7 +114,6 @@ class ThemeData {
   final TargetPlatform platform;
   final String? fontFamily;
   final List<String>? fontFamilyFallback;
-  final VisualDensity visualDensity;
   final TapTargetSize tapTargetSize;
   final Color scaffoldBackgroundColor;
 
@@ -209,7 +160,6 @@ class ThemeData {
     TargetPlatform? platform,
     String? fontFamily,
     List<String>? fontFamilyFallback,
-    VisualDensity? visualDensity,
     TapTargetSize? tapTargetSize,
     Color? scaffoldBackgroundColor,
     ColorScheme? elevatedColorScheme,
@@ -220,7 +170,6 @@ class ThemeData {
       platform: platform ?? this.platform,
       fontFamily: fontFamily ?? this.fontFamily,
       fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,
-      visualDensity: visualDensity ?? this.visualDensity,
       tapTargetSize: tapTargetSize ?? this.tapTargetSize,
       scaffoldBackgroundColor:
           scaffoldBackgroundColor ??

@@ -162,45 +162,17 @@ class Card extends StatelessWidget {
   final OutlinedBorder? shape;
   final WidgetStatesController? statesController;
 
-  static const _minimumSize = Size(64, 40);
+  static const minimumSize = Size(64, 40);
   static const _minimumTapTarget = 48.0;
-
-  /// The smallest a card draws, which a compact visual density shrinks.
-  static BoxConstraints minimumOf(BuildContext context) =>
-      Theme.of(context).visualDensity.effectiveConstraints(
-        BoxConstraints(
-          minWidth: _minimumSize.width,
-          minHeight: _minimumSize.height,
-        ),
-      );
-
-  /// [padding] as a card lays it out: a visual density can shorten it, but
-  /// never narrow it.
-  static EdgeInsets paddingOf(BuildContext context, EdgeInsets padding) {
-    final adjustment = Theme.of(context).visualDensity.baseSizeAdjustment;
-    final dx = math.max(0.0, adjustment.dx);
-    return EdgeInsets.fromLTRB(
-      math.max(0, padding.left + dx),
-      math.max(0, padding.top + adjustment.dy),
-      math.max(0, padding.right + dx),
-      math.max(0, padding.bottom + adjustment.dy),
-    );
-  }
 
   /// The least a card takes up, whatever it draws.
   static Size tapTargetOf(BuildContext context) =>
       _tapTargetOf(Theme.of(context));
 
-  static Size _tapTargetOf(ThemeData theme) {
-    if (theme.tapTargetSize != TapTargetSize.padded) {
-      return Size.zero;
-    }
-    final adjustment = theme.visualDensity.baseSizeAdjustment;
-    return Size(
-      _minimumTapTarget + adjustment.dx,
-      _minimumTapTarget + adjustment.dy,
-    );
-  }
+  static Size _tapTargetOf(ThemeData theme) =>
+      theme.tapTargetSize == TapTargetSize.padded
+      ? const Size.square(_minimumTapTarget)
+      : Size.zero;
 
   bool get _filled => isSelected && fillsSelection;
 
@@ -236,8 +208,11 @@ class Card extends StatelessWidget {
       shape: shape ?? AppShape.all(radius ?? AppCorner.md),
       inkColor: _filled ? content.text : null,
       ringColor: isError ? colorScheme.error : null,
-      padding: paddingOf(context, padding ?? EdgeInsets.zero),
-      minimum: minimumOf(context),
+      padding: padding ?? EdgeInsets.zero,
+      minimum: BoxConstraints(
+        minWidth: minimumSize.width,
+        minHeight: minimumSize.height,
+      ),
       tapTarget: _tapTargetOf(theme),
       onPressed: onPressed,
       inert: inert,

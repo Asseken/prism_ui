@@ -314,12 +314,7 @@ class _NullStatusState extends State<NullStatus> {
                 const SizedBox(height: 24),
                 _EnterItem(
                   delay: _staggerStep * (description != null ? 3 : 2),
-                  child: Theme(
-                    data: Theme.of(
-                      context,
-                    ).copyWith(visualDensity: VisualDensity.standard),
-                    child: action,
-                  ),
+                  child: action,
                 ),
               ],
             ],

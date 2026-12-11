@@ -746,7 +746,6 @@ class _AlertAction extends StatelessWidget {
                     .copyWith(fontWeight: FontWeight.w500),
           minimumSize: const Size(0, _actionHeight),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          visualDensity: VisualDensity.standard,
           tapTargetSize: TapTargetSize.shrinkWrap,
           pressLook: PressLook.none,
           ringStandsOff: isDefault,

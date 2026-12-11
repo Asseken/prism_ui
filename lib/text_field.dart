@@ -10,7 +10,6 @@ import 'package:prism_ui/shape.dart';
 import 'package:prism_ui/text_loupe.dart';
 import 'package:prism_ui/text_selection_controls.dart';
 import 'package:prism_ui/text_selection_menu.dart';
-import 'package:prism_ui/theme_data.dart';
 import 'package:prism_ui/typography.dart';
 
 export 'package:prism_ui/input_border.dart';
@@ -410,11 +409,9 @@ class InputDecorator extends StatelessWidget {
         child: ConstrainedBox(
           constraints:
               constraints ??
-              Theme.of(context).visualDensity.effectiveConstraints(
-                const BoxConstraints(
-                  minWidth: _minFieldHeight,
-                  minHeight: _minFieldHeight,
-                ),
+              const BoxConstraints(
+                minWidth: _minFieldHeight,
+                minHeight: _minFieldHeight,
               ),
           child: IconTheme.merge(
             data: IconThemeData(color: color, size: 24),
@@ -459,15 +456,12 @@ class InputDecorator extends StatelessWidget {
                   dense: decoration.isDense == true,
                 ))
             .resolve(direction);
-    final density = collapsed
-        ? 0.0
-        : Theme.of(context).visualDensity.baseSizeAdjustment.dy;
     final align =
         textAlignVertical ??
         (border.isOutline ? TextAlignVertical.center : TextAlignVertical.top);
-    final vertical = padding.top + padding.bottom + density;
-    final top = align.y == 0 ? vertical / 2 : padding.top + density / 2;
-    final bottom = align.y == 0 ? vertical / 2 : padding.bottom + density / 2;
+    final vertical = padding.top + padding.bottom;
+    final top = align.y == 0 ? vertical / 2 : padding.top;
+    final bottom = align.y == 0 ? vertical / 2 : padding.bottom;
 
     final input = _input(context, decoration);
     final prefixIcon = decoration.prefixIcon;

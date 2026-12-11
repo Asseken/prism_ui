@@ -80,7 +80,6 @@ export 'sheet_header.dart';
 export 'sheet_navigator.dart';
 export 'side_sheet.dart';
 export 'sidebar.dart';
-export 'sized_segmented_control.dart';
 export 'skeleton.dart';
 export 'snap_sheet.dart';
 export 'sortable.dart';
