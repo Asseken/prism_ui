@@ -31,9 +31,7 @@ const double _hitSlop = 8;
 const double _maxItemExtent = 86;
 const double _minCell = 54;
 const double _titleRoom = 12;
-// UIKit overlaps crowded destinations by 20, which reads as cramped under an
-// English bar 375 wide; the uncrowded overlap keeps them apart.
-const double _crowdedOverlap = 8.25;
+const double _crowdedOverlap = 20;
 const double _minFourLens = 94;
 const _fullWidthCount = 5;
 // The widest iPhone: five destinations fill its row, and a wider window
@@ -1204,6 +1202,13 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   @override
   void didUpdateWidget(covariant FloatingNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_pressedIndex case final index?) {
+      final before = oldWidget.destinations[index];
+      final after = widget.destinations.elementAtOrNull(index);
+      if (before.glyph != after?.glyph || before.label != after?.label) {
+        _endPress();
+      }
+    }
     _syncParallax();
     _leanContent();
     final rest = _lensRest;
@@ -1411,6 +1416,10 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     if (event.pointer != _pointer) {
       return;
     }
+    _endPress(event);
+  }
+
+  void _endPress([PointerEvent? event]) {
     _pointer = null;
     final tracker = _tracker;
     _tracker = null;
@@ -1421,7 +1430,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _glow.springTo(0, _glowOutSpring);
     _glowSpread.springTo(1, _glowOutSpring);
     _stretch.springTo(0, _pressSpring);
-    if (_cursor != null) {
+    if (_cursor != null && event != null) {
       _cursor = event.localPosition;
       _showHover();
     }
