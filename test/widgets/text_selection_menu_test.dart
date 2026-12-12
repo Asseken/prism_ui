@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:prism_ui/prism_ui.dart';
 import 'package:prism_ui/icons/icons.dart';
+import 'package:flutter/foundation.dart'
+    show SynchronousFuture, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,27 @@ const _mobile = TargetPlatformVariant({
   TargetPlatform.android,
   TargetPlatform.iOS,
 });
+
+class _French extends TestUiLocalizations {
+  const _French();
+
+  @override
+  String get selectAll => 'Tout sélectionner';
+}
+
+class _MenuDelegate extends LocalizationsDelegate<UiLocalizations> {
+  const _MenuDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'fr';
+
+  @override
+  Future<UiLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _French());
+
+  @override
+  bool shouldReload(_MenuDelegate old) => false;
+}
 
 Future<TextEditingController> _pumpField(WidgetTester tester) async {
   final controller = TextEditingController(text: 'alpha beta');
@@ -109,6 +132,212 @@ List<bool> _dividers(WidgetTester tester) => [
 ];
 
 void main() {
+  Future<ValueNotifier<VoidCallback?>> openMenu(
+    WidgetTester tester,
+    VoidCallback copy,
+  ) async {
+    final action = ValueNotifier<VoidCallback?>(copy);
+    addTearDown(action.dispose);
+    await tester.pumpWidget(
+      TestApp(
+        child: ValueListenableBuilder(
+          valueListenable: action,
+          builder: (context, onCopy, _) => TextSelectionMenu(
+            owner: context,
+            anchors: const TextSelectionToolbarAnchors(
+              primaryAnchor: Offset(300, 200),
+            ),
+            buttonItems: [
+              ContextMenuButtonItem(
+                type: ContextMenuButtonType.copy,
+                onPressed: onCopy,
+              ),
+              ContextMenuButtonItem(
+                type: ContextMenuButtonType.cut,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return action;
+  }
+
+  testWidgets('an open selection menu follows the current actions', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    final copy = await openMenu(tester, () => calls.add('old'));
+    final route = ModalRoute.of(tester.element(find.text('Copy')));
+    copy.value = () => calls.add('new');
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(tester.element(find.text('Copy'))), same(route));
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(calls, ['new']);
+  }, variant: TargetPlatformVariant.all());
+
+  testWidgets('an open selection menu removes a disabled action', (
+    tester,
+  ) async {
+    final copy = await openMenu(tester, () {});
+    expect(find.text('Copy'), findsOneWidget);
+    copy.value = null;
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsNothing);
+    expect(find.text('Cut'), findsOneWidget);
+  }, variant: TargetPlatformVariant.all());
+
+  for (final editable in [true, false]) {
+    final entry = editable ? 'editableText' : 'selectableRegion';
+    for (final change in ['disable', 'replace', 'reorder', 'callback']) {
+      testWidgets('a held $entry action follows a $change update', (
+        tester,
+      ) async {
+        final calls = <String>[];
+        final copy = ContextMenuButtonItem(
+          type: ContextMenuButtonType.copy,
+          onPressed: () => calls.add('copy'),
+        );
+        final cut = ContextMenuButtonItem(
+          type: ContextMenuButtonType.cut,
+          onPressed: () => calls.add('cut'),
+        );
+        final items = ValueNotifier([copy, cut]);
+        addTearDown(items.dispose);
+        Widget menu(Widget built) {
+          final source = built as TextSelectionMenu;
+          return ValueListenableBuilder(
+            valueListenable: items,
+            builder: (_, buttons, _) => TextSelectionMenu(
+              owner: source.owner,
+              anchors: source.anchors,
+              buttonItems: buttons,
+            ),
+          );
+        }
+
+        const text = 'alpha beta';
+        final controller = TextEditingController(text: text);
+        addTearDown(controller.dispose);
+        final field = editable
+            ? TextField(
+                controller: controller,
+                contextMenuBuilder: (context, state) =>
+                    menu(TextSelectionMenu.editableText(context, state)),
+              )
+            : SelectionArea(
+                contextMenuBuilder: (context, state) =>
+                    menu(TextSelectionMenu.selectableRegion(context, state)),
+                child: const Text(text),
+              );
+        await tester.pumpWidget(
+          TestApp(
+            child: HostScaffold(
+              body: Center(child: SizedBox(width: 300, child: field)),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (editable) {
+          await _doubleTap(tester, find.byType(TextField));
+        } else {
+          await tester.longPress(find.text(text));
+          await tester.pumpAndSettle();
+        }
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Copy')),
+        );
+        await tester.pump(kPressTimeout);
+        items.value = switch (change) {
+          'disable' => [
+            const ContextMenuButtonItem(
+              type: ContextMenuButtonType.copy,
+              onPressed: null,
+            ),
+            cut,
+          ],
+          'replace' => [
+            ContextMenuButtonItem(
+              type: ContextMenuButtonType.paste,
+              onPressed: () => calls.add('paste'),
+            ),
+            cut,
+          ],
+          'callback' => [copy.copyWith(onPressed: () => calls.add('new')), cut],
+          _ => [cut, copy],
+        };
+        await tester.pumpAndSettle();
+        await press.up();
+        await tester.pumpAndSettle();
+        if (change == 'callback') {
+          expect(calls, ['new']);
+          return;
+        }
+        expect(calls, isEmpty);
+        await tester.tap(find.text('Cut'));
+        await tester.pumpAndSettle();
+        expect(calls, ['cut']);
+      }, variant: _mobile);
+    }
+
+    testWidgets(
+      'an open $entry menu follows a language change',
+      (tester) async {
+        const text = 'alpha beta';
+        final controller = TextEditingController(text: text);
+        addTearDown(controller.dispose);
+        String? selected;
+        final field = editable
+            ? SizedBox(width: 300, child: TextField(controller: controller))
+            : SelectionArea(
+                onSelectionChanged: (content) => selected = content?.plainText,
+                child: const Text(text),
+              );
+        Future<void> pump(String language) async {
+          await tester.pumpWidget(
+            PrismApp(
+              locale: Locale(language),
+              supportedLocales: const [Locale('en'), Locale('fr')],
+              localizationsDelegates: const [_MenuDelegate(), ...testDelegates],
+              home: HostScaffold(body: Center(child: field)),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pump('en');
+        final target = editable ? find.byType(TextField) : find.text(text);
+        if (defaultTargetPlatform == TargetPlatform.macOS) {
+          await _rightClick(tester, target);
+        } else if (editable) {
+          await _doubleTap(tester, target);
+        } else {
+          await tester.longPress(target);
+          await tester.pumpAndSettle();
+        }
+        final route = ModalRoute.of(tester.element(find.text('Select all')));
+        await pump('fr');
+        final translated = find.text('Tout sélectionner');
+        expect(translated, findsOneWidget);
+        expect(find.text('Select all'), findsNothing);
+        expect(ModalRoute.of(tester.element(translated)), same(route));
+        await tester.tap(translated);
+        await tester.pumpAndSettle();
+        expect(
+          editable ? controller.selection.textInside(text) : selected,
+          text,
+        );
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
+  }
+
   testWidgets('a right click opens the popup menu', (tester) async {
     final controller = await _pumpField(tester);
 
@@ -270,7 +499,7 @@ void main() {
     expect(_menuScale(tester), closeTo(1, 0.001));
   }, variant: _mobile);
 
-  testWidgets('press areas stay inside the edit menu on both ends', (
+  testWidgets('the press covers the cell but its highlight stays inset', (
     tester,
   ) async {
     await _pumpField(tester);
@@ -279,16 +508,22 @@ void main() {
     final bar = tester.getRect(
       find.ancestor(of: find.text('Copy'), matching: find.byType(Padding)).last,
     );
-    final regions = find
-        .byType(PressRegion)
-        .evaluate()
-        .map((e) => tester.getRect(find.byWidget(e.widget)));
-    for (final region in regions) {
-      expect(region.left - bar.left, greaterThanOrEqualTo(6));
-      expect(bar.right - region.right, greaterThanOrEqualTo(6));
-      expect(region.height, 32);
-      expect(region.top - bar.top, 6);
-      expect(bar.bottom - region.bottom, 6);
+    for (final region in find.byType(PressRegion).evaluate()) {
+      final cell = find.byWidget(region.widget);
+      final target = tester.getRect(cell);
+      expect(target.left - bar.left, greaterThanOrEqualTo(4));
+      expect(bar.right - target.right, greaterThanOrEqualTo(4));
+      expect(target.height, 44);
+      final highlight = tester.getRect(
+        find.descendant(of: cell, matching: find.byType(AnimatedContainer)),
+      );
+      expect(
+        highlight,
+        const EdgeInsets.symmetric(
+          horizontal: 2,
+          vertical: 6,
+        ).deflateRect(target),
+      );
     }
   }, variant: _mobile);
 
@@ -298,17 +533,58 @@ void main() {
     final controller = await _pumpField(tester);
     await _doubleTap(tester, find.byType(TextField));
 
-    final highlight = tester.getRect(
+    final cell = tester.getRect(
       find.ancestor(
         of: find.text('Select all'),
         matching: find.byType(PressRegion),
       ),
     );
-    await tester.tapAt(highlight.topCenter - const Offset(0, 3));
+    await tester.tapAt(cell.topCenter + const Offset(0, 3));
     await tester.pumpAndSettle();
 
     expect(controller.selection.textInside(controller.text), 'alpha beta');
   }, variant: _mobile);
+
+  testWidgets('a narrow edit menu scrolls to the last action', (tester) async {
+    tester.view.physicalSize = const Size(132, 120);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final navigator = GlobalKey<NavigatorState>();
+    final selection = ValueNotifier(const Rect.fromLTWH(50, 60, 32, 10));
+    final calls = <String>[];
+    final items = ValueNotifier([
+      for (final label in ['First action', 'Cut', 'Paste', 'Last'])
+        PopupMenuItem(
+          glyph: Glyphs.copy,
+          label: label,
+          onPressed: () => calls.add(label),
+        ),
+    ]);
+    addTearDown(items.dispose);
+    addTearDown(selection.dispose);
+    await tester.pumpWidget(
+      HostApp(navigatorKey: navigator, home: const SizedBox.expand()),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        EditMenuRoute(
+          barrierLabel: 'close',
+          items: items,
+          selection: selection,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byGlyph(Glyphs.chevronForward));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Last').hitTestable(), findsNothing);
+    await tester.drag(find.text('Cut'), const Offset(0, -90));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last'));
+    expect(calls, ['Last']);
+  });
 
   testWidgets('card rows stay inside the unfolded menu', (tester) async {
     tester.view.physicalSize = const Size(180, 600);

@@ -213,28 +213,39 @@ class _EditMenuState extends State<_EditMenu>
     }
   }
 
-  int _fittingCells(List<double> widths, double maxWidth) {
+  ({List<double> widths, double width}) _barLayout(
+    BuildContext context,
+    TextStyle style,
+    double maxWidth,
+  ) {
+    final widths = _cellWidths(context, style);
     final total = widths.fold(2 * _barInset, (sum, width) => sum + width);
     if (total <= maxWidth) {
-      return widths.length;
+      return (widths: widths, width: total);
     }
-    var used = 2 * _barInset + _chevronSize;
-    var count = 0;
+    final insets = math.min(maxWidth, 2 * _barInset);
+    final room = maxWidth - insets;
+    if (widths.length == 1) {
+      return (widths: [room], width: maxWidth);
+    }
+    final chevron = math.min(room, _chevronSize);
+    var used = 0.0;
+    final visible = <double>[];
     for (final width in widths) {
-      if (used + width > maxWidth) {
+      final available = room - chevron - used;
+      if (available <= 0 || width > available && visible.isNotEmpty) {
         break;
       }
-      used += width;
-      count++;
+      visible.add(math.min(width, available));
+      used += visible.last;
     }
-    return math.max(count, 1);
+    return (widths: visible, width: insets + used + chevron);
   }
 
   Widget _buildBar(
     BuildContext context,
     TextStyle style,
     List<double> widths,
-    int count,
     double barWidth,
   ) {
     final colorScheme = context.colorScheme;
@@ -254,7 +265,7 @@ class _EditMenuState extends State<_EditMenu>
       padding: const EdgeInsets.symmetric(horizontal: _barInset),
       child: Row(
         children: [
-          for (var i = 0; i < count; i++) ...[
+          for (var i = 0; i < widths.length; i++) ...[
             if (i > 0)
               SizedBox(
                 width: 0,
@@ -271,112 +282,119 @@ class _EditMenuState extends State<_EditMenu>
                   ),
                 ),
               ),
-            // The highlight is smaller than the cell, the target is not.
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: () => items[i].onPressed?.call(),
-              child: SizedBox(
-                width: widths[i],
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _cellPressInset,
+            SizedBox(
+              width: widths[i],
+              child: PressRegion(
+                onTap: () => items[i].onPressed?.call(),
+                onPressChange: (held) => _setHeld(i, held, centerOf(i)),
+                canRequestFocus: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _cellPressInset,
+                    vertical: (_barHeight - _cellPressHeight) / 2,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 50),
+                    decoration: ShapeDecoration(
+                      shape: AppShape.full,
+                      color: _held == i
+                          ? _pressedColor(context)
+                          : const Color(0x00000000),
                     ),
-                    child: SizedBox(
-                      height: _cellPressHeight,
-                      child: PressRegion(
-                        onTap: () => items[i].onPressed?.call(),
-                        onPressChange: (held) => _setHeld(i, held, centerOf(i)),
-                        canRequestFocus: false,
-                        shape: AppShape.full,
-                        overlay: _pressOverlay(context),
-                        child: Center(
-                          child: Text(
-                            items[i].label,
-                            style: style,
-                            maxLines: 1,
-                          ),
-                        ),
-                      ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      items[i].label,
+                      style: style,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
               ),
             ),
           ],
-          if (count < items.length) ...[
-            const Spacer(),
-            Semantics(
-              button: true,
-              label: UiLocalizations.of(context).more,
-              child: SizedBox.square(
-                dimension: _chevronSize,
-                child: PressRegion(
-                  onTap: _unfold.forward,
-                  canRequestFocus: false,
-                  excludeFromSemantics: true,
-                  shape: AppShape.circle,
-                  fill: colorScheme.onSurface.withValues(alpha: 0.05),
-                  overlay: _pressOverlay(context),
-                  child: const Center(
-                    child: GlyphIcon(Glyphs.chevronForward, size: 18),
+          if (widths.length < items.length)
+            Flexible(
+              child: Semantics(
+                button: true,
+                label: UiLocalizations.of(context).more,
+                child: SizedBox.square(
+                  dimension: _chevronSize,
+                  child: PressRegion(
+                    onTap: _unfold.forward,
+                    canRequestFocus: false,
+                    excludeFromSemantics: true,
+                    shape: AppShape.circle,
+                    fill: colorScheme.onSurface.withValues(alpha: 0.05),
+                    overlay: _pressOverlay(context),
+                    child: const Center(
+                      child: GlyphIcon(Glyphs.chevronForward, size: 18),
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _buildCard(BuildContext context) {
+  Widget _buildCard(BuildContext context, double width) {
+    const iconWidth = 20.0;
+    const iconGap = 12.0;
+    final showIcon =
+        width > 2 * (_cardInset + _cardRowPadding) + iconWidth + iconGap;
     final style = AppTextStyle.body.of(context);
     return Padding(
       padding: const EdgeInsets.all(_cardInset),
-      child: Column(
-        children: [
-          for (final item in widget.route.items.value)
-            SizedBox(
-              height: _cardRowHeight,
-              child: PressRegion(
-                onTap: () => item.onPressed?.call(),
-                canRequestFocus: false,
-                shape: AppShape.all(AppCorner.md),
-                overlay: _pressOverlay(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _cardRowPadding,
-                  ),
-                  child: Row(
-                    children: [
-                      if (item.glyph case final glyph?) ...[
-                        GlyphIcon(glyph, size: 20),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: Text(
-                          item.label,
-                          style: style,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          children: [
+            for (final item in widget.route.items.value)
+              SizedBox(
+                height: _cardRowHeight,
+                child: PressRegion(
+                  onTap: () => item.onPressed?.call(),
+                  canRequestFocus: false,
+                  shape: AppShape.all(AppCorner.md),
+                  overlay: _pressOverlay(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _cardRowPadding,
+                    ),
+                    child: Row(
+                      children: [
+                        if (item.glyph case final glyph? when showIcon) ...[
+                          GlyphIcon(glyph, size: iconWidth),
+                          const SizedBox(width: iconGap),
+                        ],
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            style: style,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
+  Color _pressedColor(BuildContext context) =>
+      Theme.brightnessOf(context) == Brightness.dark
+      ? _pressedDark
+      : _pressedLight;
+
   WidgetStateProperty<Color?> _pressOverlay(BuildContext context) {
-    final pressed = Theme.brightnessOf(context) == Brightness.dark
-        ? _pressedDark
-        : _pressedLight;
+    final pressed = _pressedColor(context);
     return WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.pressed) ? pressed : null,
     );
@@ -441,17 +459,8 @@ class _EditMenuState extends State<_EditMenu>
     );
     final selection = widget.route.selection.value;
     final style = AppTextStyle.subheadline.of(context);
-    final widths = _cellWidths(context, style);
-    final count = _fittingCells(widths, area.width);
-    final fits = count == widths.length;
-    final barWidth = fits
-        ? widths.fold(2 * _barInset, (sum, width) => sum + width)
-        : math.min(
-            area.width,
-            widths.take(count).fold(0.0, (sum, width) => sum + width) +
-                2 * _barInset +
-                _chevronSize,
-          );
+    final (:widths, width: barWidth) = _barLayout(context, style, area.width);
+    final fits = widths.length == widget.route.items.value.length;
     final topBelow = selection.bottom + _lineGap;
     final topAbove = selection.top - _lineGap - _barHeight;
     final wantsBelow = selection.center.dy < area.center.dy;
@@ -479,7 +488,8 @@ class _EditMenuState extends State<_EditMenu>
       area.right - cardWidth,
     );
     final cardTop = _clampTo(barTop, area.top, area.bottom - cardHeight);
-    final bar = _buildBar(context, style, widths, count, barWidth);
+    final bar = _buildBar(context, style, widths, barWidth);
+    late final card = _buildCard(context, cardWidth);
     final barRect = Rect.fromLTWH(barLeft, barTop, barWidth, _barHeight);
     final sweep =
         (fits
@@ -489,6 +499,7 @@ class _EditMenuState extends State<_EditMenu>
                   ))
             .inflate(_holdMargin);
     return AnimatedBuilder(
+      key: ObjectKey(widget.route.items.value),
       animation: Listenable.merge([_opened, _unfolded]),
       builder: (context, _) {
         final opened = _opened.value;
@@ -553,7 +564,7 @@ class _EditMenuState extends State<_EditMenu>
                                   maxWidth: cardWidth,
                                   minHeight: cardHeight,
                                   maxHeight: cardHeight,
-                                  child: _buildCard(context),
+                                  child: card,
                                 ),
                               ),
                           ],
