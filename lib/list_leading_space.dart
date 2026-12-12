@@ -3,10 +3,11 @@ import 'package:prism_ui/metrics.dart';
 
 /// What a row's leading leaves around its visible part: [ink], the bare space
 /// on each side of it, and [titleGap], the distance from its visible right
-/// edge to the title. Only a leading with a plate of its own sets a gap other
-/// than the default, and only through [ListLeadingFit.badge].
+/// edge to the title.
 class ListLeadingFit {
   const ListLeadingFit.ink(this.ink) : titleGap = listLeadingTitleGap;
+
+  const ListLeadingFit.lineIcon(this.ink) : titleGap = 14;
 
   const ListLeadingFit.badge() : ink = 0, titleGap = listBadgeTitleGap;
 

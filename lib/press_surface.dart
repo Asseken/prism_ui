@@ -237,7 +237,7 @@ class _PressSurfaceState extends State<PressSurface>
     _fadeInInk();
   }
 
-  bool get _sparkling => Theme.of(context).platform == TargetPlatform.android;
+  bool get _sparkling => defaultTargetPlatform == TargetPlatform.android;
 
   void _fadeInInk() {
     if (_inkHeld) {

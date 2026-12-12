@@ -6,10 +6,7 @@ import 'package:prism_ui/list_leading_space.dart';
 import 'package:prism_ui/metrics.dart';
 import 'package:prism_ui/shape.dart';
 
-/// The color role a [GlyphBadge] takes its plate from.
-enum GlyphTone { primary, success, warning }
-
-/// A glyph filled in white on a rounded plate, as iOS sets a settings row's
+/// A glyph filled on a rounded plate, as iOS sets a settings row's
 /// icon. A badge is given only a [tone]: it reads the colors from the theme
 /// itself, and which tone a glyph takes is [ListLeadingStyle]'s to pick.
 class GlyphBadge extends StatelessWidget implements ListLeadingSpace {
@@ -24,12 +21,7 @@ class GlyphBadge extends StatelessWidget implements ListLeadingSpace {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final (plate, color) = switch (tone) {
-      GlyphTone.primary => (colorScheme.primary, colorScheme.onPrimary),
-      GlyphTone.success => (colorScheme.successFill, colorScheme.onSuccessFill),
-      GlyphTone.warning => (colorScheme.warningFill, colorScheme.onWarningFill),
-    };
+    final (plate, color) = context.colorScheme.glyphFills.of(tone);
     return DecoratedBox(
       decoration: ShapeDecoration(color: plate, shape: AppShape.sm),
       child: SizedBox.square(

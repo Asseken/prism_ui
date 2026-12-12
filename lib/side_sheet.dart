@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/l10n.dart';
@@ -248,7 +249,7 @@ class _ModalSideSheet<T> extends StatefulWidget {
 
 class _ModalSideSheetState<T> extends State<_ModalSideSheet<T>> {
   String _getRouteLabel(UiLocalizations localizations) {
-    switch (Theme.of(context).platform) {
+    switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
       case TargetPlatform.macOS:
         return '';

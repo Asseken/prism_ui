@@ -251,6 +251,7 @@ void main() {
       Widget leading = const GlyphIcon(Glyphs.check, key: Key('glyph')),
       GlyphTone Function(Glyph glyph)? toneOf,
       double? iconSize,
+      bool useItemIcon = false,
     }) async {
       tester.view.physicalSize = const Size(420, 600);
       tester.view.devicePixelRatio = 1;
@@ -261,6 +262,7 @@ void main() {
         child: ListRow(
           padding: EdgeInsets.zero,
           leading: leading,
+          useItemIcon: useItemIcon,
           title: const Text('title', key: Key('title')),
         ),
       );
@@ -295,6 +297,33 @@ void main() {
       });
     }
 
+    testWidgets('only a plain item glyph takes the line size and gap', (
+      tester,
+    ) async {
+      const plain = GlyphIcon(Glyphs.check, key: Key('glyph'));
+      for (final custom in const [
+        GlyphIcon(Glyphs.check, size: 22),
+        GlyphIcon(Glyphs.check, fill: 1),
+        GlyphIcon(Glyphs.check, color: Color(0xFF000000)),
+        SizedBox.square(dimension: 24),
+      ]) {
+        await pumpGlyphRow(tester, leading: custom, useItemIcon: true);
+        final context = tester.element(find.byWidget(custom));
+        final gap =
+            tester.getTopLeft(find.text('title')).dx -
+            tester.getTopRight(find.byWidget(custom)).dx +
+            listLeadingFitOf(custom, context).ink;
+        expect(gap, 16);
+      }
+      await pumpGlyphRow(tester, leading: plain, useItemIcon: true);
+      final box = tester.getRect(find.byKey(plain.key!));
+      expect(box.size, const Size.square(22));
+      expect(
+        tester.getTopLeft(find.text('title')).dx - box.right + 2.25 * 22 / 24,
+        14,
+      );
+    });
+
     testWidgets('stays a line icon without a style', (tester) async {
       await pumpGlyphRow(tester);
       expect(find.byType(GlyphBadge), findsNothing);
@@ -303,7 +332,7 @@ void main() {
 
     testWidgets('becomes a badge in the tone its style gives it, and the '
         'title sits a badge gap past the plate', (tester) async {
-      await pumpGlyphRow(tester, toneOf: (_) => GlyphTone.success);
+      await pumpGlyphRow(tester, toneOf: (_) => GlyphTone.data);
       final badge = find.byType(GlyphBadge);
       expect(badge, findsOneWidget);
       expect(tester.getSize(badge), const Size.square(listBadgeSize));
@@ -323,7 +352,7 @@ void main() {
                   )
                   .decoration
               as ShapeDecoration;
-      expect(decoration.color, scheme.successFill);
+      expect(decoration.color, scheme.glyphFills.of(GlyphTone.data).$1);
     });
 
     testWidgets('takes its plate and glyph colors from the theme by tone', (
@@ -333,11 +362,7 @@ void main() {
         await pumpGlyphRow(tester, toneOf: (_) => tone);
         final badge = find.byType(GlyphBadge);
         final scheme = tester.element(badge).colorScheme;
-        final (plate, glyph) = switch (tone) {
-          GlyphTone.primary => (scheme.primary, scheme.onPrimary),
-          GlyphTone.success => (scheme.successFill, scheme.onSuccessFill),
-          GlyphTone.warning => (scheme.warningFill, scheme.onWarningFill),
-        };
+        final (plate, glyph) = scheme.glyphFills.of(tone);
         final decoration =
             tester
                     .widget<DecoratedBox>(
@@ -370,13 +395,13 @@ void main() {
           key: Key('glyph'),
           color: Color(0xFFFF0000),
         ),
-        toneOf: (_) => GlyphTone.primary,
+        toneOf: (_) => GlyphTone.connection,
       );
       expect(find.byType(GlyphBadge), findsNothing);
       await pumpGlyphRow(
         tester,
         leading: const SizedBox.square(dimension: 8),
-        toneOf: (_) => GlyphTone.primary,
+        toneOf: (_) => GlyphTone.connection,
       );
       expect(find.byType(GlyphBadge), findsNothing);
     });

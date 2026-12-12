@@ -19,6 +19,7 @@ class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
     this.leading,
+    this.useItemIcon = false,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -31,6 +32,7 @@ class ListRow extends StatelessWidget {
   });
 
   final Widget? leading;
+  final bool useItemIcon;
 
   /// For a leading that a row's own press must not give way to.
   final bool leadingIgnoresPointer;
@@ -54,24 +56,11 @@ class ListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final textDirection = Directionality.of(context);
-    final safe = MediaQuery.paddingOf(context);
-    final inset = padding.resolve(textDirection);
-    final titleStyle = context.listTitleStyle;
-    final subtitleStyle = context.listSubtitleStyle;
-    final sideStyle = AppTextStyle.caption2
-        .of(context, emphasized: true)
-        .copyWith(color: colorScheme.onSurfaceVariant);
     final iconColor = colorScheme.onSurfaceVariant;
     final buttonTheme = ButtonTheme.of(context);
     // As ListTile does: an icon theme a slot sets must not recolor a button.
     final iconButtonColor =
         buttonTheme.icon?.foregroundColor?.resolve(const {}) ?? iconColor;
-    final style = ListLeadingStyle.maybeOf(context);
-    final leading = style == null ? this.leading : style.apply(this.leading);
-    final leadingFit = listLeadingFitOf(leading, context);
-    final subtitle = this.subtitle;
-    final trailing = this.trailing;
     // IconTheme.merge and ButtonTheme.merge, without the element each adds.
     final iconTheme =
         context.dependOnInheritedWidgetOfExactType<IconTheme>()?.data ??
@@ -84,47 +73,70 @@ class ListRow extends StatelessWidget {
             foregroundColor: WidgetStatePropertyAll(iconButtonColor),
           ),
         ).merge(buttonTheme),
-        child: _ListRowLayout(
-          padding: EdgeInsets.fromLTRB(
-            math.max(safe.left, inset.left),
-            math.max(0, inset.top),
-            math.max(safe.right, inset.right),
-            math.max(0, inset.bottom),
-          ),
-          textDirection: textDirection,
-          horizontalTitleGap: horizontalTitleGap ?? _defaultTitleGap,
-          minVerticalPadding:
-              minVerticalPadding ??
-              (subtitle == null
-                  ? listRowVerticalPadding
-                  : listTwoLineRowVerticalPadding),
-          minHeight: minHeight ?? context.listRowHeight,
-          alignment: alignment,
-          leadingInk: leadingFit.ink,
-          leadingTitleGap: leadingFit.titleGap,
-          leading: leading == null
-              ? null
-              : DefaultTextStyle(
-                  style: sideStyle,
-                  child: IgnorePointer(
-                    ignoring: leadingIgnoresPointer,
-                    child: leading,
-                  ),
-                ),
-          title: DefaultTextStyle(style: titleStyle, child: title),
-          subtitle: subtitle == null
-              ? null
-              : DefaultTextStyle(style: subtitleStyle, child: subtitle),
-          trailing: trailing == null
-              ? null
-              : DefaultTextStyle(
-                  style: sideStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  child: trailing,
-                ),
-        ),
+        child: useItemIcon ? Builder(builder: _content) : _content(context),
       ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textDirection = Directionality.of(context);
+    final safe = MediaQuery.paddingOf(context);
+    final inset = padding.resolve(textDirection);
+    final titleStyle = context.listTitleStyle;
+    final subtitleStyle = context.listSubtitleStyle;
+    final sideStyle = AppTextStyle.caption2
+        .of(context, emphasized: true)
+        .copyWith(color: colorScheme.onSurfaceVariant);
+    final style =
+        ListLeadingStyle.maybeOf(context) ??
+        const ListLeadingStyle(child: SizedBox.shrink());
+    final leading = style.apply(
+      this.leading,
+      itemContext: useItemIcon ? context : null,
+    );
+    final leadingFit = listLeadingFitOf(leading, context);
+    final subtitle = this.subtitle;
+    final trailing = this.trailing;
+    return _ListRowLayout(
+      padding: EdgeInsets.fromLTRB(
+        math.max(safe.left, inset.left),
+        math.max(0, inset.top),
+        math.max(safe.right, inset.right),
+        math.max(0, inset.bottom),
+      ),
+      textDirection: textDirection,
+      horizontalTitleGap: horizontalTitleGap ?? _defaultTitleGap,
+      minVerticalPadding:
+          minVerticalPadding ??
+          (subtitle == null
+              ? listRowVerticalPadding
+              : listTwoLineRowVerticalPadding),
+      minHeight: minHeight ?? context.listRowHeight,
+      alignment: alignment,
+      leadingInk: leadingFit.ink,
+      leadingTitleGap: leadingFit.titleGap,
+      leading: leading == null
+          ? null
+          : DefaultTextStyle(
+              style: sideStyle,
+              child: IgnorePointer(
+                ignoring: leadingIgnoresPointer,
+                child: leading,
+              ),
+            ),
+      title: DefaultTextStyle(style: titleStyle, child: title),
+      subtitle: subtitle == null
+          ? null
+          : DefaultTextStyle(style: subtitleStyle, child: subtitle),
+      trailing: trailing == null
+          ? null
+          : DefaultTextStyle(
+              style: sideStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: trailing,
+            ),
     );
   }
 }

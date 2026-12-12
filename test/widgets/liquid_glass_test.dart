@@ -77,7 +77,9 @@ void main() {
               width: 100,
               height: 40,
               child: LiquidGlass(
-                style: LiquidGlassStyle.banner(const ColorScheme.light()),
+                style: LiquidGlassStyle.banner(
+                  ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
+                ),
                 shadows: const [BoxShadow(blurRadius: 4)],
               ),
             ),

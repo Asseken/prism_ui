@@ -68,17 +68,14 @@ class ThemeData {
   factory ThemeData({
     ColorScheme? colorScheme,
     Brightness? brightness,
-    TargetPlatform? platform,
     String? fontFamily,
     List<String>? fontFamilyFallback,
     TapTargetSize? tapTargetSize,
     Color? scaffoldBackgroundColor,
-    ColorScheme? elevatedColorScheme,
   }) {
     final scheme =
         colorScheme ?? _defaultScheme(brightness ?? Brightness.light);
-    final effectivePlatform = platform ?? defaultTargetPlatform;
-    final desktop = switch (effectivePlatform) {
+    final desktop = switch (defaultTargetPlatform) {
       TargetPlatform.macOS ||
       TargetPlatform.windows ||
       TargetPlatform.linux => true,
@@ -86,7 +83,7 @@ class ThemeData {
     };
     return ThemeData._(
       colorScheme: scheme,
-      platform: effectivePlatform,
+      elevatedColorScheme: scheme.elevated,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
       tapTargetSize:
@@ -94,31 +91,41 @@ class ThemeData {
           (desktop ? TapTargetSize.shrinkWrap : TapTargetSize.padded),
       scaffoldBackgroundColor:
           scaffoldBackgroundColor ?? SurfaceLevel.page.colorOf(scheme),
-      elevatedColorScheme: elevatedColorScheme,
     );
   }
 
   ThemeData._({
     required this.colorScheme,
-    required this.platform,
+    required ColorScheme elevatedColorScheme,
     required this.fontFamily,
     required this.fontFamilyFallback,
     required this.tapTargetSize,
     required this.scaffoldBackgroundColor,
-    required this.elevatedColorScheme,
-  });
+  }) : _elevatedColorScheme = elevatedColorScheme;
 
   static final _fallbacks = <TargetPlatform, ThemeData>{};
 
   final ColorScheme colorScheme;
-  final TargetPlatform platform;
+  final ColorScheme _elevatedColorScheme;
   final String? fontFamily;
   final List<String>? fontFamilyFallback;
   final TapTargetSize tapTargetSize;
   final Color scaffoldBackgroundColor;
 
-  /// What sheets present with, where it differs: `.agents/surfaces.md`.
-  final ColorScheme? elevatedColorScheme;
+  /// What sheets present with: `.agents/surfaces.md`. It presents with itself,
+  /// so a sheet over a sheet lifts no further.
+  late final ThemeData elevated = identical(_elevatedColorScheme, colorScheme)
+      ? this
+      : ThemeData._(
+          colorScheme: _elevatedColorScheme,
+          elevatedColorScheme: _elevatedColorScheme,
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFamilyFallback,
+          tapTargetSize: tapTargetSize,
+          scaffoldBackgroundColor: SurfaceLevel.page.colorOf(
+            _elevatedColorScheme,
+          ),
+        );
 
   Brightness get brightness => colorScheme.brightness;
 
@@ -132,7 +139,7 @@ class ThemeData {
   late final TextStyle bodyTextStyle = _textStyle(display: false);
 
   TextStyle _textStyle({required bool display}) {
-    final system = systemFontOf(platform, display: display);
+    final system = systemFontOf(defaultTargetPlatform, display: display);
     return TextStyle(
       inherit: false,
       color: colorScheme.onSurface,
@@ -154,27 +161,25 @@ class ThemeData {
         : Brightness.dark;
   }
 
+  /// A new [colorScheme] takes its own elevated scheme and page color.
   ThemeData copyWith({
     ColorScheme? colorScheme,
-    Brightness? brightness,
-    TargetPlatform? platform,
     String? fontFamily,
     List<String>? fontFamilyFallback,
     TapTargetSize? tapTargetSize,
     Color? scaffoldBackgroundColor,
-    ColorScheme? elevatedColorScheme,
   }) {
-    final scheme = colorScheme ?? this.colorScheme;
-    return ThemeData(
-      colorScheme: scheme,
-      platform: platform ?? this.platform,
+    return ThemeData._(
+      colorScheme: colorScheme ?? this.colorScheme,
+      elevatedColorScheme: colorScheme?.elevated ?? _elevatedColorScheme,
       fontFamily: fontFamily ?? this.fontFamily,
       fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,
       tapTargetSize: tapTargetSize ?? this.tapTargetSize,
       scaffoldBackgroundColor:
           scaffoldBackgroundColor ??
-          (colorScheme == null ? this.scaffoldBackgroundColor : null),
-      elevatedColorScheme: elevatedColorScheme ?? this.elevatedColorScheme,
+          (colorScheme == null
+              ? this.scaffoldBackgroundColor
+              : SurfaceLevel.page.colorOf(colorScheme)),
     );
   }
 }

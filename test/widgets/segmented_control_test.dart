@@ -513,7 +513,7 @@ void main() {
       await tester.pumpWidget(
         TestApp(
           liquidGlass: LiquidGlassQuality.ultra,
-          theme: ThemeData(colorScheme: const ColorScheme.light()),
+          theme: ThemeData(),
           themeMode: ThemeMode.light,
           child: RepaintBoundary(
             key: key,
