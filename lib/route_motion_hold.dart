@@ -249,11 +249,8 @@ mixin ArrivalCacheExtentMixin<T extends StatefulWidget> on State<T> {
 
 /// Builds [child] a frame after itself, to split a first screen over frames.
 class NextFrame extends StatefulWidget {
-  const NextFrame({
-    super.key,
-    required this.child,
-    this.placeholder = const SizedBox.shrink(),
-  });
+  const NextFrame({super.key, required this.child})
+    : placeholder = const SizedBox.shrink();
 
   const NextFrame.sliver({super.key, required this.child})
     : placeholder = const SliverToBoxAdapter();

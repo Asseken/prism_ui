@@ -17,7 +17,6 @@ class PressRegion extends StatefulWidget {
     this.hoverColor,
     this.canRequestFocus = true,
     this.excludeFromSemantics = false,
-    this.enableFeedback = true,
     this.mouseCursor,
     required this.child,
   });
@@ -37,7 +36,6 @@ class PressRegion extends StatefulWidget {
   final Color? hoverColor;
   final bool canRequestFocus;
   final bool excludeFromSemantics;
-  final bool enableFeedback;
 
   /// Defaults to a click cursor while [onTap] is set.
   final MouseCursor? mouseCursor;
@@ -98,9 +96,7 @@ class _PressRegionState extends State<PressRegion> {
   bool get _enabled => widget.onTap != null;
 
   void _activate() {
-    if (widget.enableFeedback) {
-      Feedback.forTap(context);
-    }
+    Feedback.forTap(context);
     widget.onTap?.call();
   }
 
