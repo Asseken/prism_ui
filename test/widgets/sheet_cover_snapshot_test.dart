@@ -54,9 +54,12 @@ bool _pageSnapshots(WidgetTester tester) => tester
     .controller
     .allowSnapshotting;
 
-bool _sheetMoves(WidgetTester tester) => sheetCoverMovesOfRoute(
+bool _sheetMoves(WidgetTester tester) => sheetCoverOfRoute(
   ModalRoute.of(tester.element(find.text('page', skipOffstage: false)))!,
-).value;
+).betweenDetents.value;
+
+bool _pageMoves(WidgetTester tester) =>
+    isRouteMoving(tester.element(find.text('page', skipOffstage: false)));
 
 void main() {
   for (final ownNavigator in [false, true]) {
@@ -100,10 +103,13 @@ void main() {
   });
 
   testWidgets('a page draws from a snapshot while the sheet over it is dragged '
-      'and settles, and live once it rests', (tester) async {
+      'and settles, and live once it rests, and moves just as long', (
+    tester,
+  ) async {
     await _openSheet(tester, glass: false);
     await tester.pumpAndSettle();
     expect(_sheetMoves(tester), isFalse);
+    expect(_pageMoves(tester), isFalse);
     expect(_pageSnapshots(tester), isFalse);
 
     final gesture = await tester.startGesture(
@@ -115,6 +121,7 @@ void main() {
       await gesture.moveBy(const Offset(0, -20));
       await tester.pump(const Duration(milliseconds: 16));
       expect(_sheetMoves(tester), isTrue);
+      expect(_pageMoves(tester), isTrue);
       expect(_pageSnapshots(tester), isTrue);
     }
 
@@ -122,10 +129,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(_sheetMoves(tester), isTrue);
+    expect(_pageMoves(tester), isTrue);
     expect(_pageSnapshots(tester), isTrue);
 
     await tester.pumpAndSettle();
     expect(_sheetMoves(tester), isFalse);
+    expect(_pageMoves(tester), isFalse);
     expect(_pageSnapshots(tester), isFalse);
   });
 

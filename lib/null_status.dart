@@ -12,7 +12,7 @@ import 'package:prism_ui/inherited.dart';
 import 'package:prism_ui/l10n.dart';
 import 'package:prism_ui/loading.dart';
 import 'package:prism_ui/metrics.dart';
-import 'package:prism_ui/navigator.dart';
+import 'package:prism_ui/sheet_navigator.dart';
 import 'package:prism_ui/route_motion_hold.dart';
 import 'package:prism_ui/surface.dart';
 import 'package:prism_ui/theme_data.dart';
@@ -112,7 +112,7 @@ class _NullStatusSwitcherState extends State<NullStatusSwitcher> {
     if (!mounted) {
       return;
     }
-    if (isRouteArriving(context)) {
+    if (isRouteArriving(context) || isRouteMoving(context)) {
       await whenRouteSettled(context);
       // The bar items start fading in on the frame after the route settles.
       await SchedulerBinding.instance.endOfFrame;
