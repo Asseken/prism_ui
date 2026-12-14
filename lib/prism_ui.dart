@@ -38,7 +38,7 @@ export 'keep_scope.dart';
 export 'keyboard.dart';
 export 'keyboard_inset_hold.dart';
 export 'l10n.dart';
-export 'line_chart.dart';
+export 'line_chart.dart' show LineChart;
 export 'linear_progress.dart';
 export 'liquid_glass.dart';
 export 'list.dart';
