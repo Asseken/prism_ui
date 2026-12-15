@@ -87,6 +87,15 @@ class PrismApp extends StatefulWidget {
 class _PrismAppState extends State<PrismApp> {
   final _heroController = HeroController();
 
+  // A held Escape dismisses once, on its press, not a route on every repeat.
+  final _shortcuts = <ShortcutActivator, Intent>{
+    for (final MapEntry(:key, :value) in WidgetsApp.defaultShortcuts.entries)
+      if (!(key is SingleActivator && key.trigger == LogicalKeyboardKey.escape))
+        key: value,
+    const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false):
+        const DismissIntent(),
+  };
+
   @override
   void dispose() {
     _heroController.dispose();
@@ -172,6 +181,7 @@ class _PrismAppState extends State<PrismApp> {
           pageRouteBuilder: <T>(settings, builder) =>
               CardPageRoute<T>(settings: settings, builder: builder),
           builder: _build,
+          shortcuts: _shortcuts,
           title: widget.title,
           textStyle: _unstyledText,
           color: widget.theme?.colorScheme.primary ?? const Color(0xFF2196F3),
