@@ -415,6 +415,16 @@ class TonalButtonTheme extends StatelessWidget {
       );
     }
 
+    ButtonStyle ringOf(bool Function(Set<WidgetState> states) tinted) {
+      return ButtonStyle(
+        ringColor: paned
+            ? WidgetStateProperty.resolveWith(
+                (states) => tinted(states) ? colorScheme.onSurface : null,
+              )
+            : null,
+      );
+    }
+
     ButtonLayerBuilder feedback(ButtonLayerBuilder? pane) {
       return (context, states, child) {
         final content = pane == null ? child! : pane(context, states, child);
@@ -429,12 +439,12 @@ class TonalButtonTheme extends StatelessWidget {
       };
     }
 
-    final iconPane = goo
-        ? GooSurface.buttonBackground
-        : paneOf((states) => states.contains(WidgetState.selected));
-    final filledPane = paneOf(
-      (states) => !states.contains(WidgetState.disabled),
-    );
+    bool iconTinted(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected);
+    bool filledTinted(Set<WidgetState> states) =>
+        !states.contains(WidgetState.disabled);
+    final iconPane = goo ? GooSurface.buttonBackground : paneOf(iconTinted);
+    final filledPane = paneOf(filledTinted);
     final filledFill = grouped
         ? fill
         : filledPane == null
@@ -455,7 +465,7 @@ class TonalButtonTheme extends StatelessWidget {
           backgroundBuilder: feedback(iconPane),
           pressLook: PressLook.none,
           ringStandsOff: paned,
-        ),
+        ).merge(ringOf(iconTinted)),
         filled: ButtonStyle.from(
           backgroundColor: filledFill,
           disabledBackgroundColor: filledFill,
@@ -473,7 +483,7 @@ class TonalButtonTheme extends StatelessWidget {
           backgroundBuilder: feedback(filledPane),
           pressLook: PressLook.none,
           ringStandsOff: !grouped,
-        ),
+        ).merge(ringOf(filledTinted)),
       ),
       child: IconTheme.merge(data: const IconThemeData(fill: 1), child: child),
     );

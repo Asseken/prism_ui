@@ -170,6 +170,7 @@ class ConnectedButton extends StatelessWidget {
             return FocusRing(
               shape: shape,
               standsOff: selected,
+              color: selected ? colorScheme.onSurface : null,
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: ShapeDecoration(

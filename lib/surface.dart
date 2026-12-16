@@ -136,11 +136,15 @@ class FocusRing extends StatefulWidget {
     super.key,
     required this.shape,
     this.standsOff = false,
+    this.color,
     required this.child,
   });
 
   final OutlinedBorder shape;
   final bool standsOff;
+
+  /// In place of the ring's primary, for a fill that would hide it.
+  final Color? color;
   final Widget child;
 
   @override
@@ -171,7 +175,7 @@ class _FocusRingState extends State<FocusRing> {
                 ? focusRingSide(
                     Theme.of(context).colorScheme,
                     standsOff: widget.standsOff,
-                  )
+                  ).copyWith(color: widget.color)
                 : BorderSide.none,
           ),
         ),

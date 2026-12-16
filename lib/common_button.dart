@@ -38,6 +38,7 @@ class ButtonStyle {
     this.backgroundBuilder,
     this.pressLook,
     this.ringStandsOff,
+    this.ringColor,
   });
 
   /// Leaves an unset disabled color to the theme and the defaults.
@@ -106,6 +107,9 @@ class ButtonStyle {
   final PressLook? pressLook;
   final bool? ringStandsOff;
 
+  /// For a primary fill the background does not say, such as tinted glass.
+  final WidgetStateProperty<Color?>? ringColor;
+
   /// This style, taking from [other] what it leaves unset.
   ButtonStyle merge(ButtonStyle? other) {
     if (other == null) {
@@ -127,6 +131,7 @@ class ButtonStyle {
       backgroundBuilder: backgroundBuilder ?? other.backgroundBuilder,
       pressLook: pressLook ?? other.pressLook,
       ringStandsOff: ringStandsOff ?? other.ringStandsOff,
+      ringColor: ringColor ?? other.ringColor,
     );
   }
 }
@@ -676,6 +681,11 @@ class _StyledButtonState extends State<_StyledButton> {
       TapTargetSize.shrinkWrap => Size.zero,
     };
     final background = _resolveFor((style) => style?.backgroundColor);
+    final colorScheme = Theme.of(context).colorScheme;
+    // Read from the background, as an overlay shifts the fill off primary.
+    final ringColor =
+        _resolveFor((style) => style?.ringColor) ??
+        (background == colorScheme.primary ? colorScheme.onSurface : null);
     final overlay = _resolveFor((style) => style?.overlayColor);
     final fill = overlay == null || overlay.a == 0
         ? background ?? Colors.transparent
@@ -698,6 +708,7 @@ class _StyledButtonState extends State<_StyledButton> {
       shape: _resolve((style) => style?.shape)!,
       look: _resolve((style) => style?.pressLook)!,
       side: _resolveFor((style) => style?.side) ?? BorderSide.none,
+      ringColor: ringColor,
       ringStandsOff: _resolve((style) => style?.ringStandsOff)!,
       foreground: _resolveFor((style) => style?.foregroundColor),
       iconSize: _resolve((style) => style?.iconSize),
