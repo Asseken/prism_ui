@@ -18,6 +18,18 @@ typedef ButtonLayerBuilder =
       Widget? child,
     );
 
+/// The layer behind a button's padded content, with the fill it paints.
+@immutable
+class ButtonBackground {
+  const ButtonBackground(this.builder, {this.fill});
+
+  final ButtonLayerBuilder builder;
+
+  /// What [builder] fills the button with, resolving to null for clear glass.
+  /// Unset, the fill is [ButtonStyle.backgroundColor].
+  final WidgetStateProperty<Color?>? fill;
+}
+
 /// How a button looks: each property comes from the button's own style, then
 /// [ButtonTheme], then the defaults, as on a Material button.
 @immutable
@@ -35,10 +47,9 @@ class ButtonStyle {
     this.maximumSize,
     this.iconSize,
     this.tapTargetSize,
-    this.backgroundBuilder,
+    this.backgroundLayer,
     this.pressLook,
     this.ringStandsOff,
-    this.ringColor,
   });
 
   /// Leaves an unset disabled color to the theme and the defaults.
@@ -55,7 +66,7 @@ class ButtonStyle {
     Size? maximumSize,
     double? iconSize,
     TapTargetSize? tapTargetSize,
-    ButtonLayerBuilder? backgroundBuilder,
+    ButtonBackground? backgroundLayer,
     PressLook? pressLook,
     bool? ringStandsOff,
   }) => ButtonStyle(
@@ -69,7 +80,7 @@ class ButtonStyle {
     maximumSize: maximumSize,
     iconSize: iconSize,
     tapTargetSize: tapTargetSize,
-    backgroundBuilder: backgroundBuilder,
+    backgroundLayer: backgroundLayer,
     pressLook: pressLook,
     ringStandsOff: ringStandsOff,
   );
@@ -103,12 +114,9 @@ class ButtonStyle {
   final Size? maximumSize;
   final double? iconSize;
   final TapTargetSize? tapTargetSize;
-  final ButtonLayerBuilder? backgroundBuilder;
+  final ButtonBackground? backgroundLayer;
   final PressLook? pressLook;
   final bool? ringStandsOff;
-
-  /// For a primary fill the background does not say, such as tinted glass.
-  final WidgetStateProperty<Color?>? ringColor;
 
   /// This style, taking from [other] what it leaves unset.
   ButtonStyle merge(ButtonStyle? other) {
@@ -128,10 +136,9 @@ class ButtonStyle {
       maximumSize: maximumSize ?? other.maximumSize,
       iconSize: iconSize ?? other.iconSize,
       tapTargetSize: tapTargetSize ?? other.tapTargetSize,
-      backgroundBuilder: backgroundBuilder ?? other.backgroundBuilder,
+      backgroundLayer: backgroundLayer ?? other.backgroundLayer,
       pressLook: pressLook ?? other.pressLook,
       ringStandsOff: ringStandsOff ?? other.ringStandsOff,
-      ringColor: ringColor ?? other.ringColor,
     );
   }
 }
@@ -681,24 +688,25 @@ class _StyledButtonState extends State<_StyledButton> {
       TapTargetSize.shrinkWrap => Size.zero,
     };
     final background = _resolveFor((style) => style?.backgroundColor);
+    final layer = _resolve((style) => style?.backgroundLayer);
     final colorScheme = Theme.of(context).colorScheme;
-    // Read from the background, as an overlay shifts the fill off primary.
-    final ringColor =
-        _resolveFor((style) => style?.ringColor) ??
-        (background == colorScheme.primary ? colorScheme.onSurface : null);
+    // Not [fill], which an overlay shifts off primary.
+    final filled = switch (layer?.fill) {
+      final painted? => painted.resolve(_states.value),
+      null => background,
+    };
     final overlay = _resolveFor((style) => style?.overlayColor);
     final fill = overlay == null || overlay.a == 0
         ? background ?? Colors.transparent
         : Color.alphaBlend(overlay, background ?? Colors.transparent);
-    final backgroundBuilder = _resolve((style) => style?.backgroundBuilder);
     // Laid out inside the surface as a Material button lays it out inside its
     // ink, so a background and the tooltip's hover span the button.
     Widget content = Padding(
       padding: padding,
       child: Align(widthFactor: 1, heightFactor: 1, child: widget.child),
     );
-    if (backgroundBuilder != null) {
-      content = backgroundBuilder(context, _states.value, content);
+    if (layer != null) {
+      content = layer.builder(context, _states.value, content);
     }
     if (widget.tooltip case final tooltip?) {
       content = Tooltip(message: tooltip, child: content);
@@ -708,7 +716,9 @@ class _StyledButtonState extends State<_StyledButton> {
       shape: _resolve((style) => style?.shape)!,
       look: _resolve((style) => style?.pressLook)!,
       side: _resolveFor((style) => style?.side) ?? BorderSide.none,
-      ringColor: ringColor,
+      ringColor: filled == colorScheme.primary
+          ? colorScheme.onSurface
+          : colorScheme.primary,
       ringStandsOff: _resolve((style) => style?.ringStandsOff)!,
       foreground: _resolveFor((style) => style?.foregroundColor),
       iconSize: _resolve((style) => style?.iconSize),
@@ -721,7 +731,7 @@ class _StyledButtonState extends State<_StyledButton> {
       reportsHover: true,
       showsHover: !_stylesHover,
       childFills: true,
-      clipsChild: backgroundBuilder != null,
+      clipsChild: layer != null,
       child: content,
     );
   }

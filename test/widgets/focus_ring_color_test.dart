@@ -4,6 +4,21 @@ import 'package:prism_ui/prism_ui.dart';
 
 import '../helpers/test_app.dart';
 
+Widget _onGlass(Color? fill, Widget Function(ButtonStyle style) build) =>
+    TonalButtonTheme(
+      glass: true,
+      child: Builder(
+        builder: (context) => build(
+          ButtonStyle.from(
+            backgroundLayer: LiquidGlass.buttonBackground(
+              context.colorScheme,
+              (_) => fill,
+            ),
+          ),
+        ),
+      ),
+    );
+
 void main() {
   const content = SizedBox.square(key: ValueKey('content'), dimension: 20);
 
@@ -80,6 +95,32 @@ void main() {
         child: FilledButton(onPressed: () {}, child: content),
       ),
       onSurface,
+    ),
+    'a filled button whose own glass is another color': (
+      () => _onGlass(
+        const Color(0xFF8B0000),
+        (style) => FilledButton(onPressed: () {}, style: style, child: content),
+      ),
+      primary,
+    ),
+    'a filled button whose own glass is clear': (
+      () => _onGlass(
+        null,
+        (style) => FilledButton(onPressed: () {}, style: style, child: content),
+      ),
+      primary,
+    ),
+    'a selected icon button whose own glass is clear': (
+      () => _onGlass(
+        null,
+        (style) => IconButton(
+          isSelected: true,
+          onPressed: () {},
+          style: style,
+          icon: content,
+        ),
+      ),
+      primary,
     ),
     'a filled button in a group': (
       () => TonalButtonTheme(
