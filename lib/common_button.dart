@@ -6,6 +6,7 @@ import 'package:prism_ui/card.dart';
 import 'package:prism_ui/card_surface.dart';
 import 'package:prism_ui/press_surface.dart';
 import 'package:prism_ui/shape.dart';
+import 'package:prism_ui/surface.dart';
 import 'package:prism_ui/theme_data.dart';
 import 'package:prism_ui/tooltip.dart';
 import 'package:prism_ui/typography.dart';
@@ -716,9 +717,7 @@ class _StyledButtonState extends State<_StyledButton> {
       shape: _resolve((style) => style?.shape)!,
       look: _resolve((style) => style?.pressLook)!,
       side: _resolveFor((style) => style?.side) ?? BorderSide.none,
-      ringColor: filled == colorScheme.primary
-          ? colorScheme.onSurface
-          : colorScheme.primary,
+      ringColor: focusRingSide(colorScheme, fill: filled).color,
       ringStandsOff: _resolve((style) => style?.ringStandsOff)!,
       foreground: _resolveFor((style) => style?.foregroundColor),
       iconSize: _resolve((style) => style?.iconSize),

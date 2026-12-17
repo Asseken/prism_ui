@@ -362,11 +362,11 @@ class _PressSurfaceState extends State<PressSurface>
     if (!ringed) {
       return widget.side;
     }
-    final side = focusRingSide(colorScheme, standsOff: widget.ringStandsOff);
-    final color =
-        widget.ringColor ??
-        (widget.fill == colorScheme.primary ? colorScheme.onSurface : null);
-    return color == null ? side : side.copyWith(color: color);
+    return focusRingSide(
+      colorScheme,
+      fill: widget.fill,
+      standsOff: widget.ringStandsOff,
+    ).copyWith(color: widget.ringColor);
   }
 
   void _moveLook(_Look look) {
