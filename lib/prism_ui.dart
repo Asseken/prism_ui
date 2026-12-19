@@ -25,7 +25,7 @@ export 'drag_back.dart';
 export 'effect.dart';
 export 'fade_box.dart';
 export 'fade_through.dart';
-export 'focus.dart';
+export 'focus.dart' hide editableTextOf;
 export 'font.dart';
 export 'foot_bar.dart';
 export 'form_sheet.dart';
