@@ -110,6 +110,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a refresh begun without a pull opens the gap as a pull would', (
+    tester,
+  ) async {
+    await mount(tester);
+    final rest = rowTop(tester);
+
+    state(tester).set(true);
+    await elapse(tester, const Duration(milliseconds: 400));
+    expect(find.byType(ActivityIndicator), findsOneWidget);
+    expect(rowTop(tester) - rest, closeTo(PullRefreshMetrics.dock, 0.5));
+    expect(state(tester).refreshes, 0);
+
+    state(tester).set(false);
+    await tester.pump();
+    await elapse(tester, const Duration(seconds: 1));
+    expect(find.byType(ActivityIndicator), findsNothing);
+    expect(rowTop(tester), rest);
+  });
+
+  testWidgets('a disabled page shows no gap for a refresh under way', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const HostApp(home: _Page(enabled: false)));
+    await tester.pump();
+    final rest = rowTop(tester);
+
+    state(tester).set(true);
+    await elapse(tester, const Duration(milliseconds: 400));
+    expect(find.byType(ActivityIndicator), findsNothing);
+    expect(rowTop(tester), rest);
+  });
+
   testWidgets('a pull on a disabled page refreshes nothing', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(const HostApp(home: _Page(enabled: false)));

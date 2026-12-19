@@ -46,8 +46,9 @@ class PullRefresh extends StatefulWidget {
   /// the next frame, or the gap closes as if it had ended.
   final VoidCallback onRefresh;
 
-  /// Whether the refresh is under way, as the page's own state has it. The
-  /// indicator leaves once this turns false again.
+  /// Whether the refresh is under way, as the page's own state has it. One
+  /// begun without a pull opens the gap as a pull would, as iOS's
+  /// `beginRefreshing` does, and the indicator leaves once this turns false.
   final bool refreshing;
 
   /// Names the refresh for a screen reader, as a custom action of the page and
@@ -94,6 +95,14 @@ class _PullRefreshState extends State<PullRefresh>
   double get _shift => _gap == 0 ? 0 : _gap - _overscroll;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.enabled && widget.refreshing) {
+      _hold.value = PullRefreshMetrics.dock;
+    }
+  }
+
+  @override
   void didUpdateWidget(PullRefresh oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.enabled && !widget.enabled) {
@@ -101,6 +110,10 @@ class _PullRefreshState extends State<PullRefresh>
       _followsPull = _dragging = _crossed = false;
     } else if (oldWidget.refreshing && !widget.refreshing) {
       _close();
+    } else if (widget.enabled &&
+        widget.refreshing &&
+        !(oldWidget.enabled && oldWidget.refreshing)) {
+      _open();
     }
   }
 
@@ -174,6 +187,16 @@ class _PullRefreshState extends State<PullRefresh>
       curve: Curves.easeOutCubic,
     );
     _refresh();
+  }
+
+  void _open() {
+    if (!_holding) {
+      _hold.animateTo(
+        PullRefreshMetrics.dock,
+        duration: context.motionDuration(PullRefreshMetrics.settle),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   void _refresh() {

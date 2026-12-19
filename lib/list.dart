@@ -28,6 +28,7 @@ import 'list_row.dart';
 import 'sortable.dart';
 
 part 'list_row_separator.dart';
+part 'list_sections.dart';
 part 'list_selected.dart';
 
 /// A section's title. Its actions stand bare in the accent color, as iOS sets
@@ -116,9 +117,10 @@ class ListHeader extends StatelessWidget {
 /// A header's [child] with its actions bare at the end, the last glyph's ink
 /// on the end inset and the tap targets reaching up into the gap above but
 /// never below the header, so the child sits where it does without them.
+/// A toggled action shows a check that ends the mode it turned on, as iOS
+/// ends an edit mode with Done, since a fill behind it would outgrow the line.
 class HeaderWithActions extends StatelessWidget {
   static const _glyphSize = 22.0;
-  static const _selectedSize = 32.0;
   static const _actionWidth = listRowMinHeight;
   static const _reach = (_actionWidth - _glyphSize) / 2;
   static const _actionOverhang =
@@ -193,26 +195,11 @@ class _HeaderActions extends StatelessWidget {
     final Widget icon;
     if (data.isLoading) {
       icon = const ActivityIndicator(size: HeaderWithActions._glyphSize);
-    } else if (data.isSelected == true) {
-      icon = DecoratedBox(
-        decoration: ShapeDecoration(
-          color: colorScheme.primary,
-          shape: AppShape.full,
-        ),
-        child: SizedBox.square(
-          dimension: HeaderWithActions._selectedSize,
-          child: Center(
-            child: GlyphIcon(
-              data.glyph,
-              fill: 0,
-              size: HeaderWithActions._glyphSize - 2,
-              color: colorScheme.onPrimary,
-            ),
-          ),
-        ),
-      );
     } else {
-      icon = GlyphIcon(data.glyph, fill: 0);
+      icon = GlyphIcon(
+        data.isSelected == true ? Glyphs.check : data.glyph,
+        fill: 0,
+      );
     }
     return IconButton(
       tooltip: data.tooltip,
@@ -359,7 +346,14 @@ class ListSectionGap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(height: listHeaderPaddingOf(context).top);
+    final padding = listHeaderPaddingOf(context);
+    if (!_LeadSection.of(context)) {
+      return SizedBox(height: padding.top);
+    }
+    final header = ListTextScope.of(context).header;
+    return SizedBox(
+      height: padding.vertical + MeasureScope.of(context).textHeight(header),
+    );
   }
 }
 
