@@ -86,6 +86,7 @@ uniform vec4 uPillCenters[3];
 // Empty where the rim is to be worked out throughout.
 uniform vec4 uInner;
 uniform vec2 uContrastUv;
+uniform float uFade;
 uniform sampler2D uTexture;
 uniform sampler2D uContrast;
 
@@ -556,6 +557,6 @@ void main() {
         * shineAcross(max(edge - pixel, 0.0), edge + pixel);
   }
 
-  fragColor = vec4(min(glass, vec3(coverage)), coverage);
+  fragColor = vec4(min(glass, vec3(coverage)), coverage) * uFade;
   }
 }
