@@ -111,21 +111,22 @@ class FloatingHeader extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: -overhang,
-          child: IgnorePointer(
-            child: LayoutBuilder(
-              builder: (_, constraints) => DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: _scrimOf(constraints.maxHeight),
+        if (backgroundColor.a != 0)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -overhang,
+            child: IgnorePointer(
+              child: LayoutBuilder(
+                builder: (_, constraints) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: _scrimOf(constraints.maxHeight),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         child,
       ],
     );

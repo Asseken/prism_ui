@@ -60,21 +60,29 @@ class _OpenContainerState<T> extends State<OpenContainer<T?>> {
   final GlobalKey<_HideableState> _hideableKey = GlobalKey<_HideableState>();
   final GlobalKey _closedBuilderKey = GlobalKey();
 
-  Route<T> _route() => switch (widget.transition) {
-    OpenContainerTransition.push => CardPageRoute<T>(
-      builder: (context) => widget.openBuilder(
-        context,
-        ({T? returnValue}) => Navigator.of(context).pop(returnValue),
+  Route<T> _route() {
+    Widget page(BuildContext context) => widget.openBuilder(
+      context,
+      ({T? returnValue}) => Navigator.of(context).pop(returnValue),
+    );
+    // Both transitions fill themselves with the page colour to hide what they
+    // cover. A transparent page surface — a wallpaper behind the app — paints
+    // nothing, so the page below stays visible for the whole move and is only
+    // dropped at the end. Switch instantly there instead.
+    if (SurfaceLevel.page.colorOf(Theme.of(context).colorScheme).a == 0) {
+      return CardPageRoute<T>(builder: page, slide: false);
+    }
+    return switch (widget.transition) {
+      OpenContainerTransition.push => CardPageRoute<T>(builder: page),
+      OpenContainerTransition.zoom => _OpenContainerRoute<T>(
+        closedShape: widget.closedShape,
+        closedBuilder: widget.closedBuilder,
+        openBuilder: widget.openBuilder,
+        hideableKey: _hideableKey,
+        closedBuilderKey: _closedBuilderKey,
       ),
-    ),
-    OpenContainerTransition.zoom => _OpenContainerRoute<T>(
-      closedShape: widget.closedShape,
-      closedBuilder: widget.closedBuilder,
-      openBuilder: widget.openBuilder,
-      hideableKey: _hideableKey,
-      closedBuilderKey: _closedBuilderKey,
-    ),
-  };
+    };
+  }
 
   Future<void> openContainer() async {
     final T? data = await Navigator.of(context).push(_route());

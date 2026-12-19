@@ -267,7 +267,37 @@ class CardPageRoute<T> extends PageRoute<T>
     with DragBackRouteMixin<T>, DeferredPushRouteMixin<T>, CardRouteMixin<T> {
   final Widget Function(BuildContext context) builder;
 
-  CardPageRoute({required this.builder, super.settings});
+  /// False when the page surface cannot cover the route below, where the card
+  /// would slide in without hiding it and both pages would show at once.
+  final bool slide;
+
+  CardPageRoute({required this.builder, this.slide = true, super.settings});
+
+  @override
+  Duration get transitionDuration =>
+      slide ? super.transitionDuration : Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      slide ? super.reverseTransitionDuration : Duration.zero;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (slide) {
+      return super.buildTransitions(
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    return dragBackDetector(child);
+  }
 
   // HeroController would hold the first frame offstage. Painted at rest off
   // screen instead, the page takes its costly first paint and snapshots there
