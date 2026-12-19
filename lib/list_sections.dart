@@ -1,29 +1,23 @@
 part of 'list.dart';
 
-/// Marks the section a page opens on, which keeps a header's room above its
-/// card even untitled, as iOS sizes a grouped list's first section either way.
 class _LeadSection extends InheritedWidget {
-  const _LeadSection({required this.lead, required super.child});
+  _LeadSection({required this.lead, required super.child})
+    : super(key: child.key == null ? null : ValueKey(child.key));
 
   final bool lead;
 
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_LeadSection>()?.lead ?? false;
+  static bool? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_LeadSection>()?.lead;
 
   @override
   bool updateShouldNotify(_LeadSection oldWidget) => oldWidget.lead != lead;
 }
 
-double _sectionsTop(BuildContext context) =>
-    math.max(0, context.contentTopPadding - listHeaderPaddingOf(context).top);
-
-List<Widget> _leading(List<Widget> children) => [
+List<Widget> _leading(List<Widget> children, {bool lead = true}) => [
   for (final (index, child) in children.indexed)
-    _LeadSection(lead: index == 0, child: child),
+    _LeadSection(lead: lead && index == 0, child: child),
 ];
 
-/// A page of sections under a bar, whose first card lands at one place below
-/// the bar on every page; [banner] stands above them, outside that place.
 class SectionsView extends StatelessWidget {
   const SectionsView({
     super.key,
@@ -57,7 +51,7 @@ class SectionsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = context.listInsets.page(
-      top: _sectionsTop(context),
+      top: context.contentTopPadding,
       bottom: bottom + context.bottomInset,
     );
     if (itemBuilder case final itemBuilder?) {
@@ -84,29 +78,35 @@ class SliverSections extends StatelessWidget {
     super.key,
     this.banner,
     required this.slivers,
+    this.header,
     this.padded = true,
     this.bottom,
   });
 
   final Widget? banner;
   final List<Widget> slivers;
-
+  final Widget? header;
   final bool padded;
-
   final double? bottom;
 
   @override
   Widget build(BuildContext context) {
-    final top = _sectionsTop(context);
-    final insets = context.listInsets.page(
+    final top = context.contentTopPadding;
+    final banner = this.banner;
+    final side = padded ? context.listInsets.margin : 0.0;
+    final insets = EdgeInsets.symmetric(horizontal: side).copyWith(
+      top: banner == null ? top : 0,
       bottom: bottom == null ? 0 : bottom! + context.bottomInset,
     );
     final sections = SliverPadding(
-      padding: (padded ? insets : EdgeInsets.only(bottom: insets.bottom))
-          .copyWith(top: this.banner == null ? top : 0),
-      sliver: SliverMainAxisGroup(slivers: _leading(slivers)),
+      padding: insets,
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          if (header case final header?) SliverToBoxAdapter(child: header),
+          ..._leading(slivers),
+        ],
+      ),
     );
-    final banner = this.banner;
     if (banner == null) {
       return sections;
     }
@@ -131,13 +131,8 @@ class SectionColumn extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final lead = _LeadSection.of(context);
-    return Column(
-      children: [
-        for (final (index, child) in children.indexed)
-          _LeadSection(lead: lead && index == 0, child: child),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: _leading(children, lead: _LeadSection.maybeOf(context) ?? true),
+  );
 }

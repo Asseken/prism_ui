@@ -46,10 +46,6 @@ class ListHeader extends StatelessWidget {
   final Widget? trailing;
   final EdgeInsets? padding;
 
-  /// Drops the gap above, for a list's first section where what holds the
-  /// list already spaces it from what sits over it.
-  final bool atTop;
-
   const ListHeader({
     super.key,
     required this.title,
@@ -57,7 +53,6 @@ class ListHeader extends StatelessWidget {
     this.padding,
     this.actions = const [],
     this.trailing,
-    this.atTop = false,
   });
 
   @override
@@ -81,7 +76,9 @@ class ListHeader extends StatelessWidget {
     return HeaderWithActions(
       padding: EdgeInsets.fromLTRB(
         padding.left,
-        atTop ? 0 : math.max(0, padding.top - overhang),
+        _LeadSection.maybeOf(context) == true
+            ? 0
+            : math.max(0, padding.top - overhang),
         padding.right,
         grows
             ? math.max(listHeaderGap, padding.bottom - overhang)
@@ -346,13 +343,10 @@ class ListSectionGap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = listHeaderPaddingOf(context);
-    if (!_LeadSection.of(context)) {
-      return SizedBox(height: padding.top);
-    }
-    final header = ListTextScope.of(context).header;
     return SizedBox(
-      height: padding.vertical + MeasureScope.of(context).textHeight(header),
+      height: _LeadSection.maybeOf(context) == true
+          ? 0
+          : listHeaderPaddingOf(context).top,
     );
   }
 }
@@ -377,15 +371,14 @@ Widget generateSection({
   required Iterable<Widget> items,
   List<IconButtonData> actions = const [],
   String? footer,
-  bool atTop = false,
   bool last = false,
 }) {
   return Column(
     children: [
       if (items.isNotEmpty)
         if (title != null)
-          ListHeader(title: title, actions: actions, atTop: atTop)
-        else if (!atTop)
+          ListHeader(title: title, actions: actions)
+        else
           const ListSectionGap(),
       generateGroup(items),
       if (items.isNotEmpty && footer != null)
@@ -399,9 +392,9 @@ Widget generateSliverSection<T>({
   String? title,
   required List<T> items,
   required Widget Function(T item) itemBuilder,
+  Widget? trailing,
   List<IconButtonData> actions = const [],
   String? footer,
-  bool atTop = false,
   bool last = false,
   bool addAutomaticKeepAlives = true,
 }) {
@@ -412,9 +405,9 @@ Widget generateSliverSection<T>({
     slivers: [
       if (title != null)
         SliverToBoxAdapter(
-          child: ListHeader(title: title, actions: actions, atTop: atTop),
+          child: ListHeader(title: title, actions: actions, trailing: trailing),
         )
-      else if (!atTop)
+      else
         const SliverToBoxAdapter(child: ListSectionGap()),
       SliverPrismList(
         itemCount: items.length,
