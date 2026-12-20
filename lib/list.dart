@@ -194,7 +194,7 @@ class _HeaderActions extends StatelessWidget {
       icon = const ActivityIndicator(size: HeaderWithActions._glyphSize);
     } else {
       icon = GlyphIcon(
-        data.isSelected == true ? Glyphs.check : data.glyph,
+        data.resolveGlyph(selectedFallback: Glyphs.check),
         fill: 0,
       );
     }
